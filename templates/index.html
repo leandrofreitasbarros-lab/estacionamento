@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Estacionamento</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .vaga-card {
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .vaga-livre-normal { background-color: #198754; }
+        .vaga-livre-pref { background-color: #0d6efd; }
+        .vaga-ocupada { background-color: #dc3545; }
+        .nav-tabs .nav-link.active { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">🚗 Sistema de Controle de Estacionamento</span>
+        <span class="text-light" id="resumo-vagas">Carregando vagas...</span>
+    </div>
+</nav>
+
+<div class="container">
+    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#painel" type="button">Painel & Vagas</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cadastro" type="button">Novo Cadastro (Cliente + Veículo)</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#relatorios" type="button">Relatórios</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#precos" type="button">Tabela de Preços</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- ABA 1: PAINEL E VAGAS -->
+        <div class="tab-pane fade show active" id="painel">
+            <div class="row">
+                <div class="col-md-7 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white fw-bold">Mapa de Vagas (5 Preferenciais | 10 Normais)</div>
+                        <div class="card-body">
+                            <div class="mb-2 small">
+                                <span class="badge bg-primary">Livre Preferencial</span>
+                                <span class="badge bg-success">Livre Normal</span>
+                                <span class="badge bg-danger">Ocupada</span>
+                            </div>
+                            <div class="row g-2" id="grid-vagas"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-5 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white fw-bold">Registrar Entrada de Veículo</div>
+                        <div class="card-body">
+                            <form id="form-entrada">
+                                <div class="mb-3">
+                                    <label class="form-label">Veículo Cadastrado</label>
+                                    <select class="form-select" id="ent-veiculo" required></select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Vaga Disponível</label>
+                                    <select class="form-select" id="ent-vaga" required></select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Modalidade de Cobrança</label>
+                                    <select class="form-select" id="ent-cobranca" required>
+                                        <option value="Hora">Por Hora</option>
+                                        <option value="Diaria">Diária</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Confirmar Entrada</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Veículos no Pátio (Ativos)</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Vaga</th>
+                                <th>Placa</th>
+                                <th>Veículo</th>
+                                <th>Cliente</th>
+                                <th>Entrada</th>
+                                <th>Cobrança</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-ativos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: CADASTRO UNIFICADO (CLIENTE + VEÍCULO) -->
+        <div class="tab-pane fade" id="cadastro">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white fw-bold">Formulário de Cadastro Unificado</div>
+                <div class="card-body">
+                    <form id="form-unificado" novalidate>
+                        <div class="row">
+                            <!-- Bloco Cliente -->
+                            <div class="col-md-6 border-end">
+                                <h5 class="text-secondary mb-3">1. Dados do Cliente</h5>
+                                <div class="mb-2">
+                                    <label class="form-label">Nome</label>
+                                    <input type="text" class="form-control" id="cli-nome" required>
+                                    <div class="invalid-feedback">Informe um nome válido.</div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Sobrenome</label>
+                                    <input type="text" class="form-control" id="cli-sobrenome" required>
+                                    <div class="invalid-feedback">Informe um sobrenome válido.</div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">CPF</label>
+                                    <input type="text" class="form-control" id="cli-cpf" placeholder="000.000.000-00" maxlength="14" required>
+                                    <div class="invalid-feedback">Informe um CPF válido.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Telefone</label>
+                                    <input type="text" class="form-control" id="cli-telefone" placeholder="(00) 00000-0000" maxlength="15" required>
+                                    <div class="invalid-feedback">Informe um telefone válido.</div>
+                                </div>
+                            </div>
+
+                            <!-- Bloco Veículo -->
+                            <div class="col-md-6">
+                                <h5 class="text-secondary mb-3">2. Dados do Veículo</h5>
+                                <div class="mb-2">
+                                    <label class="form-label">Placa</label>
+                                    <input type="text" class="form-control" id="vei-placa" placeholder="ABC-1234" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Modelo / Marca</label>
+                                    <input type="text" class="form-control" id="vei-modelo" placeholder="Ex: Honda Civic" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Cor</label>
+                                    <input type="text" class="form-control" id="vei-cor" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Tipo</label>
+                                    <select class="form-select" id="vei-tipo" required>
+                                        <option value="Carro">Carro</option>
+                                        <option value="Moto">Moto</option>
+                                        <option value="Utilitário / SUV">Utilitário / SUV</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ano</label>
+                                    <input type="number" class="form-control" id="vei-ano" min="1950" max="2027" required>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 mt-3 btn-lg">Salvar Cadastro Completo</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Listas Abaixo -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white fw-bold">Clientes Cadastrados</div>
+                        <div class="card-body table-responsive">
+                            <table class="table table-striped small">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>CPF</th>
+                                        <th>Telefone</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-clientes"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-white fw-bold">Veículos Cadastrados</div>
+                        <div class="card-body table-responsive">
+                            <table class="table table-striped small">
+                                <thead>
+                                    <tr>
+                                        <th>Placa</th>
+                                        <th>Modelo</th>
+                                        <th>Proprietário</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-veiculos"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 3: RELATÓRIOS -->
+        <div class="tab-pane fade" id="relatorios">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <h6>Faturamento Total (Finalizados)</h6>
+                            <h3 id="rel-faturamento">R$ 0,00</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <h6>Total de Atendimentos Finalizados</h6>
+                            <h3 id="rel-total-saidas">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-dark text-white">
+                        <div class="card-body">
+                            <h6>Base Cadastrada</h6>
+                            <h5 id="rel-cadastros">0 Clientes | 0 Veículos</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">Relatório Histórico de Movimentações</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Vaga</th>
+                                <th>Placa / Modelo</th>
+                                <th>Cliente</th>
+                                <th>Modalidade</th>
+                                <th>Entrada</th>
+                                <th>Saída</th>
+                                <th>Valor Pago</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-historico"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 4: PREÇOS -->
+        <div class="tab-pane fade" id="precos">
+            <div class="col-md-5">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-bold">Configurar Valores do Estacionamento</div>
+                    <div class="card-body">
+                        <form id="form-precos">
+                            <div class="mb-3">
+                                <label class="form-label">Valor por Hora (R$)</label>
+                                <input type="number" step="0.01" class="form-control" id="preco-hora" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Valor da Diária (R$)</label>
+                                <input type="number" step="0.01" class="form-control" id="preco-diaria" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Atualizar Valores</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- MÁSCARAS ---
+    function aplicarMascaraCPF(valor) {
+        return valor.replace(/\D/g, '')
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d{1,2})/, '$1-$2')
+            .substring(0, 14);
+    }
+
+    function aplicarMascaraTelefone(valor) {
+        valor = valor.replace(/\D/g, '');
+        if (valor.length > 10) {
+            return valor.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+        } else {
+            return valor.replace(/^(\d{2})(\d{4})(\d{4}).*/, '($1) $2-$3');
+        }
+    }
+
+    function formatarCPFExibicao(cpf) {
+        if (!cpf || cpf.length !== 11) return cpf;
+        return `${cpf.substring(0,3)}.${cpf.substring(3,6)}.${cpf.substring(6,9)}-${cpf.substring(9,11)}`;
+    }
+
+    function formatarTelefoneExibicao(tel) {
+        if (!tel) return tel;
+        if (tel.length === 11) {
+            return `(${tel.substring(0,2)}) ${tel.substring(2,7)}-${tel.substring(7,11)}`;
+        } else if (tel.length === 10) {
+            return `(${tel.substring(0,2)}) ${tel.substring(2,6)}-${tel.substring(6,10)}`;
+        }
+        return tel;
+    }
+
+    function validarCPFAlgoritmo(cpf) {
+        cpf = cpf.replace(/\D/g, '');
+        if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+        let soma = 0;
+        for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+        let rev = 11 - (soma % 11);
+        if (rev === 10 || rev === 11) rev = 0;
+        if (rev !== parseInt(cpf.charAt(9))) return false;
+        soma = 0;
+        for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+        rev = 11 - (soma % 11);
+        if (rev === 10 || rev === 11) rev = 0;
+        if (rev !== parseInt(cpf.charAt(10))) return false;
+        return true;
+    }
+
+    // --- VALIDAÇÕES EM TEMPO REAL ---
+    const inputNome = document.getElementById('cli-nome');
+    const inputSobrenome = document.getElementById('cli-sobrenome');
+    const inputCpf = document.getElementById('cli-cpf');
+    const inputTelefone = document.getElementById('cli-telefone');
+
+    inputCpf.addEventListener('input', (e) => {
+        e.target.value = aplicarMascaraCPF(e.target.value);
+        if (e.target.value.length >= 14) {
+            if (validarCPFAlgoritmo(e.target.value)) {
+                e.target.classList.remove('is-invalid'); e.target.classList.add('is-valid');
+            } else {
+                e.target.classList.remove('is-valid'); e.target.classList.add('is-invalid');
+            }
+        } else {
+            e.target.classList.remove('is-valid', 'is-invalid');
+        }
+    });
+
+    inputTelefone.addEventListener('input', (e) => {
+        e.target.value = aplicarMascaraTelefone(e.target.value);
+        let nums = e.target.value.replace(/\D/g, '');
+        if (nums.length >= 10 && nums.length <= 11) {
+            e.target.classList.remove('is-invalid'); e.target.classList.add('is-valid');
+        } else if (nums.length > 0) {
+            e.target.classList.remove('is-valid'); e.target.classList.add('is-invalid');
+        } else {
+            e.target.classList.remove('is-valid', 'is-invalid');
+        }
+    });
+
+    inputNome.addEventListener('input', (e) => {
+        const regex = /^[A-Za-zÀ-ÿ\s'-]{2,50}$/;
+        if (regex.test(e.target.value.trim())) {
+            e.target.classList.remove('is-invalid'); e.target.classList.add('is-valid');
+        } else if (e.target.value.length > 0) {
+            e.target.classList.remove('is-valid'); e.target.classList.add('is-invalid');
+        } else {
+            e.target.classList.remove('is-valid', 'is-invalid');
+        }
+    });
+
+    inputSobrenome.addEventListener('input', (e) => {
+        const regex = /^[A-Za-zÀ-ÿ\s'-]{2,50}$/;
+        if (regex.test(e.target.value.trim())) {
+            e.target.classList.remove('is-invalid'); e.target.classList.add('is-valid');
+        } else if (e.target.value.length > 0) {
+            e.target.classList.remove('is-valid'); e.target.classList.add('is-invalid');
+        } else {
+            e.target.classList.remove('is-valid', 'is-invalid');
+        }
+    });
+
+    // --- CARREGAR DADOS ---
+    async function carregarDados() {
+        const res = await fetch('/api/dados');
+        const dados = await res.json();
+
+        document.getElementById('preco-hora').value = dados.precos.valor_hora.toFixed(2);
+        document.getElementById('preco-diaria').value = dados.precos.valor_diaria.toFixed(2);
+
+        const gridVagas = document.getElementById('grid-vagas');
+        const selectVaga = document.getElementById('ent-vaga');
+        gridVagas.innerHTML = '';
+        selectVaga.innerHTML = '<option value="">Selecione uma vaga...</option>';
+        
+        let livres = 0;
+        dados.vagas.forEach(v => {
+            if (!v.ocupada) {
+                livres++;
+                selectVaga.innerHTML += `<option value="${v.id}">${v.numero} (${v.tipo})</option>`;
+            }
+            let classe = v.ocupada ? 'vaga-ocupada' : (v.tipo === 'Preferencial' ? 'vaga-livre-pref' : 'vaga-livre-normal');
+            gridVagas.innerHTML += `
+                <div class="col-4 col-sm-3">
+                    <div class="vaga-card ${classe}">
+                        <div>${v.numero}</div>
+                        <small style="font-size: 0.75rem;">${v.tipo}</small><br>
+                        <span class="badge bg-light text-dark mt-1">${v.ocupada ? 'Ocupada' : 'Livre'}</span>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('resumo-vagas').innerText = `Vagas Livres: ${livres} / ${dados.vagas.length}`;
+
+        const tbodyClientes = document.getElementById('tabela-clientes');
+        tbodyClientes.innerHTML = '';
+        dados.clientes.forEach(c => {
+            tbodyClientes.innerHTML += `
+                <tr>
+                    <td>${c.nome} ${c.sobrenome}</td>
+                    <td>${formatarCPFExibicao(c.cpf)}</td>
+                    <td>${formatarTelefoneExibicao(c.telefone)}</td>
+                </tr>
+            `;
+        });
+
+        const tbodyVeiculos = document.getElementById('tabela-veiculos');
+        const selectVeiculo = document.getElementById('ent-veiculo');
+        tbodyVeiculos.innerHTML = '';
+        selectVeiculo.innerHTML = '<option value="">Selecione o veículo...</option>';
+        dados.veiculos.forEach(v => {
+            tbodyVeiculos.innerHTML += `
+                <tr>
+                    <td><strong>${v.placa}</strong></td>
+                    <td>${v.modelo_marca}</td>
+                    <td>${v.cliente_nome}</td>
+                </tr>
+            `;
+            selectVeiculo.innerHTML += `<option value="${v.id}">${v.placa} - ${v.modelo_marca} (${v.cliente_nome})</option>`;
+        });
+
+        const tbodyAtivos = document.getElementById('tabela-ativos');
+        tbodyAtivos.innerHTML = '';
+        dados.ativos.forEach(a => {
+            tbodyAtivos.innerHTML += `
+                <tr>
+                    <td><span class="badge bg-secondary">${a.vaga_numero} (${a.vaga_tipo})</span></td>
+                    <td><strong>${a.placa}</strong></td>
+                    <td>${a.modelo_marca} (${a.cor})</td>
+                    <td>${a.cliente_nome}</td>
+                    <td>${a.entrada}</td>
+                    <td>${a.tipo_cobranca}</td>
+                    <td><button class="btn btn-sm btn-danger" onclick="registrarSaida(${a.id})">Finalizar</button></td>
+                </tr>
+            `;
+        });
+
+        const tbodyHistorico = document.getElementById('tabela-historico');
+        tbodyHistorico.innerHTML = '';
+        let faturamento = 0;
+        dados.historico.forEach(h => {
+            faturamento += h.valor_pago;
+            tbodyHistorico.innerHTML += `
+                <tr>
+                    <td>${h.vaga_numero}</td>
+                    <td>${h.placa} - ${h.modelo_marca}</td>
+                    <td>${h.cliente_nome}</td>
+                    <td>${h.tipo_cobranca}</td>
+                    <td>${h.entrada}</td>
+                    <td>${h.saida}</td>
+                    <td class="text-success fw-bold">R$ ${h.valor_pago.toFixed(2)}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('rel-faturamento').innerText = `R$ ${faturamento.toFixed(2)}`;
+        document.getElementById('rel-total-saidas').innerText = dados.historico.length;
+        document.getElementById('rel-cadastros').innerText = `${dados.clientes.length} Clientes | ${dados.veiculos.length} Veículos`;
+    }
+
+    // --- SUBMIT DO FORMULÁRIO UNIFICADO ---
+    document.getElementById('form-unificado').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const cpf = inputCpf.value;
+        if (!validarCPFAlgoritmo(cpf)) {
+            alert('Erro: O CPF informado é inválido.');
+            inputCpf.focus();
+            return;
+        }
+
+        const payload = {
+            nome: inputNome.value.trim(),
+            sobrenome: inputSobrenome.value.trim(),
+            cpf: cpf,
+            telefone: inputTelefone.value,
+            placa: document.getElementById('vei-placa').value.trim(),
+            modelo_marca: document.getElementById('vei-modelo').value.trim(),
+            cor: document.getElementById('vei-cor').value.trim(),
+            tipo: document.getElementById('vei-tipo').value,
+            ano: document.getElementById('vei-ano').value
+        };
+
+        const res = await fetch('/api/cliente-veiculo', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            alert('Sucesso: ' + data.mensagem);
+            e.target.reset();
+            // Limpa estados visuais
+            document.querySelectorAll('.form-control').forEach(el => el.classList.remove('is-valid', 'is-invalid'));
+            carregarDados();
+        } else {
+            alert('Atenção: ' + data.erro);
+        }
+    });
+
+    document.getElementById('form-entrada').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/entrada', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                veiculo_id: document.getElementById('ent-veiculo').value,
+                vaga_id: document.getElementById('ent-vaga').value,
+                tipo_cobranca: document.getElementById('ent-cobranca').value
+            })
+        });
+        const data = await res.json();
+        alert(data.mensagem || data.erro);
+        if (res.ok) { e.target.reset(); carregarDados(); }
+    });
+
+    document.getElementById('form-precos').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/precos', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                valor_hora: document.getElementById('preco-hora').value,
+                valor_diaria: document.getElementById('preco-diaria').value
+            })
+        });
+        const data = await res.json();
+        alert(data.mensagem);
+        carregarDados();
+    });
+
+    async function registrarSaida(movId) {
+        if (!confirm('Deseja registrar a saída e calcular o valor deste veículo?')) return;
+        const res = await fetch(`/api/saida/${movId}`, { method: 'POST' });
+        const data = await res.json();
+        alert(data.mensagem);
+        carregarDados();
+    }
+
+    carregarDados();
+</script>
+</body>
+</html>
